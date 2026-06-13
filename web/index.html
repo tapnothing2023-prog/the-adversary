@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Adversary — Stress-test your ideas</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0f;color:#e0e0e8;padding:20px}
+  .container{max-width:800px;margin:0 auto}
+  header{text-align:center;padding:30px 0 20px}
+  header h1{font-size:2.5rem;font-weight:800;background:linear-gradient(135deg,#e74c3c,#c0392b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header p{color:#888;margin-top:8px}
+  .card{background:#12121a;border:1px solid #2a2a3a;border-radius:12px;padding:24px;margin-bottom:16px}
+  textarea,input{width:100%;background:#08080e;border:1px solid #2a2a3a;border-radius:8px;color:#e0e0e8;padding:14px;font-size:0.95rem;font-family:'SF Mono',monospace;outline:none}
+  textarea:focus,input:focus{border-color:#e74c3c}
+  textarea{min-height:120px}
+  .btn{background:#e74c3c;color:#fff;border:none;border-radius:8px;padding:14px 32px;font-size:1rem;font-weight:600;cursor:pointer;width:100%;transition:all 0.2s}
+  .btn:hover{background:#c0392b}
+  .btn:disabled{opacity:0.4;cursor:not-allowed}
+  .key-row{display:flex;gap:8px;margin-bottom:12px}
+  .key-row input{flex:1}
+  .result{background:#08080e;border:1px solid #2a2a3a;border-radius:8px;padding:20px;margin-top:16px;font-size:0.9rem;line-height:1.6;white-space:pre-wrap}
+  .result strong{color:#e74c3c}
+  .result h2{color:#e74c3c;font-size:1.1rem;margin:16px 0 8px}
+  .loader{display:inline-block;width:16px;height:16px;border:2px solid #333;border-top-color:#e74c3c;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hidden{display:none}
+  .open-source{text-align:center;padding:20px;color:#555;font-size:0.8rem}
+  .open-source a{color:#e74c3c;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="container">
+<header><h1>⚔️ The Adversary</h1><p>Every other AI is nice. This one wants to break your idea. 5 angles of attack.</p></header>
+<div class="card">
+<div class="key-row"><input type="password" id="apiKey" placeholder="sk-or-... (OpenRouter key)" autocomplete="off"></div>
+<textarea id="idea" placeholder="Paste your idea, plan, or argument...&#10;&#10;Example: I want to build an AI that summarizes emails and auto-replies to the non-important ones"></textarea>
+<button class="btn" id="attackBtn" onclick="attack()">⚔️ Stress Test My Idea</button>
+</div>
+<div id="result" class="hidden">
+<div class="card"><div class="result" id="output"></div></div>
+</div>
+<div class="open-source"><a href="https://github.com/tapnothing2023-prog/the-adversary">The Adversary</a> · Open source · Your API key · MIT</div>
+</div>
+<script>
+function attack(){
+  const idea=document.getElementById('idea').value.trim(),key=document.getElementById('apiKey').value.trim();
+  if(!idea)return;
+  if(!key){document.getElementById('result').classList.remove('hidden');document.getElementById('output').textContent='Enter your OpenRouter key above';return}
+  const btn=document.getElementById('attackBtn');btn.disabled=true;btn.innerHTML='<span class="loader"></span>Adversary is attacking...';
+  fetch('https://openrouter.ai/api/v1/chat/completions',{
+    method:'POST',
+    headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},
+    body:JSON.stringify({
+      model:'deepseek/deepseek-v4-flash',
+      messages:[
+        {role:'system',content:"You are The Adversary. Your ONLY job is to stress-test ideas by finding what's wrong with them. Attack from 5 angles: logical (fallacies, contradictions), practical (feasibility, resources), ethical (harm, unintended consequences), competitive (market reality), temporal (timing). End with a VERDICT on what survives and what must change. Be brutal. Be specific. No politeness."},
+        {role:'user',content:'My idea:\n\n'+idea}
+      ],
+      temperature:0.7,
+      max_tokens:4096
+    })
+  }).then(r=>r.json()).then(d=>{
+    const c=d.choices?.[0]?.message?.content||'No response';
+    document.getElementById('result').classList.remove('hidden');
+    document.getElementById('output').innerHTML=c.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+  }).catch(e=>{
+    document.getElementById('result').classList.remove('hidden');
+    document.getElementById('output').textContent='Error: '+e.message
+  }).finally(()=>{btn.innerHTML='⚔️ Stress Test My Idea';btn.disabled=false})
+}
+</script>
+</body>
+</html>
